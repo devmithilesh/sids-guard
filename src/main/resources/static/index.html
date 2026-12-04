@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIDS GUARD — Enterprise Intrusion Detection &amp; Prevention System</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <div class="app-layout">
+    <!-- Top Global Enterprise Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <div class="brand-logo">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">SIDS <span>GUARD</span></div>
+          <div class="brand-subtitle">AI-POWERED INTRUSION DETECTION &amp; AUTONOMOUS IPS</div>
+        </div>
+      </div>
+
+      <!-- Live Heartbeat Monitors -->
+      <div class="system-heartbeats">
+        <div class="heartbeat-pill" id="springHeartbeat">
+          <span class="dot pulse-green"></span>
+          <span class="lbl">SPRING API:</span>
+          <strong class="val">CONNECTED</strong>
+        </div>
+        <div class="heartbeat-pill" id="mlHeartbeat">
+          <span class="dot pulse-blue" id="mlDot"></span>
+          <span class="lbl">PYTHON ML:</span>
+          <strong class="val" id="mlStatusText">CHECKING...</strong>
+        </div>
+        <div class="heartbeat-pill">
+          <span class="dot pulse-green"></span>
+          <span class="lbl">IPS ENFORCER:</span>
+          <strong class="val">ACTIVE</strong>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div id="userProfile" class="user-pill hidden">
+          <i class="fa-solid fa-user-shield"></i>
+          <span id="userEmailDisplay">analyst@sids.local</span>
+          <span id="userRoleBadge" class="badge-role">ANALYST</span>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline-danger btn-sm hidden" onclick="logout()">
+          <i class="fa-solid fa-power-off"></i> Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- AUTHENTICATION / LOGIN PANEL -->
+    <main id="authSection" class="auth-wrapper">
+      <div class="auth-card">
+        <div class="auth-card-header">
+          <div class="auth-icon"><i class="fa-solid fa-lock"></i></div>
+          <h2>Security Operations Center</h2>
+          <p>Sign in to access threat telemetry or administrative firewall controls.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button id="tabLoginBtn" class="auth-tab-btn active" onclick="switchAuthTab('login')">Operator Sign In</button>
+          <button id="tabRegisterBtn" class="auth-tab-btn" onclick="switchAuthTab('register')">Register Analyst</button>
+        </div>
+
+        <!-- Quick Demo Login Buttons -->
+        <div class="quick-login-strip">
+          <span class="quick-label">QUICK DEMO ACCESS:</span>
+          <button type="button" class="quick-btn" onclick="quickLogin('analyst')">
+            <i class="fa-solid fa-user"></i> Analyst
+          </button>
+          <button type="button" class="quick-btn admin-quick" onclick="quickLogin('admin')">
+            <i class="fa-solid fa-user-gear"></i> Admin SOC
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" onsubmit="event.preventDefault(); loginUser();">
+          <div class="input-group">
+            <label><i class="fa-solid fa-envelope"></i> Operator Email</label>
+            <input id="loginEmail" type="email" placeholder="e.g. analyst@sids.local or admin@sids.local" required />
+          </div>
+          <div class="input-group">
+            <label><i class="fa-solid fa-key"></i> Password</label>
+            <input id="loginPassword" type="password" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            <i class="fa-solid fa-right-to-bracket"></i> Authenticate &amp; Launch Console
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="hidden" onsubmit="event.preventDefault(); registerUser();">
+          <div class="input-group">
+            <label><i class="fa-solid fa-id-badge"></i> Full Name</label>
+            <input id="regName" type="text" placeholder="Security Analyst Name" required />
+          </div>
+          <div class="input-group">
+            <label><i class="fa-solid fa-envelope"></i> Email Address</label>
+            <input id="regEmail" type="email" placeholder="name@sids.local" required />
+          </div>
+          <div class="input-group">
+            <label><i class="fa-solid fa-key"></i> Password</label>
+            <input id="regPassword" type="password" placeholder="Create strong password" required />
+          </div>
+          <button type="submit" class="btn btn-success btn-block">
+            <i class="fa-solid fa-user-plus"></i> Create Operator Account
+          </button>
+        </form>
+
+        <div id="authMessage" class="auth-footer-message">
+          <i class="fa-solid fa-circle-info"></i> All authentication events are encrypted and logged in MySQL/H2.
+        </div>
+      </div>
+    </main>
+
+    <!-- ANALYST / USER DETECTION DASHBOARD -->
+    <main id="userPanel" class="dashboard-container hidden">
+      <!-- Threat Banner Alert -->
+      <div id="userThreatBanner" class="threat-alert-banner hidden">
+        <div class="alert-icon-box"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div class="alert-content">
+          <h4 id="bannerTitle">CRITICAL INTRUSION DETECTED</h4>
+          <p id="bannerDesc">Autonomous IPS has intercepted the threat and deployed containment.</p>
+        </div>
+      </div>
+
+      <!-- SOC Metrics Grid -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>IPS CONTAINMENT</span>
+            <i class="fa-solid fa-shield-virus icon-green"></i>
+          </div>
+          <div class="kpi-value green-text"><i class="fa-solid fa-circle-check"></i> ENFORCING</div>
+          <div class="kpi-sub">Firewall blacklist armed</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>ML CLASSIFICATION</span>
+            <i class="fa-solid fa-brain icon-blue"></i>
+          </div>
+          <div class="kpi-value" id="kpiThreat">NONE (BENIGN)</div>
+          <div class="kpi-sub" id="kpiEngine">Engine: Standby</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>MALICIOUS FLOWS</span>
+            <i class="fa-solid fa-network-wired icon-orange"></i>
+          </div>
+          <div class="kpi-value" id="kpiFlows">0</div>
+          <div class="kpi-sub">Anomalous packets detected</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>CONTAINMENT ACTION</span>
+            <i class="fa-solid fa-ban icon-red"></i>
+          </div>
+          <div class="kpi-value" id="kpiAction">STANDBY</div>
+          <div class="kpi-sub" id="kpiTargetIp">Target: Normal</div>
+        </div>
+      </section>
+
+      <!-- Main Operational Split -->
+      <div class="operations-grid">
+        <!-- Left: Upload & Attack Trigger -->
+        <div class="card operation-card">
+          <div class="card-title">
+            <i class="fa-solid fa-file-waveform"></i> Traffic Inspection &amp; Anomaly Scan
+          </div>
+          <p class="card-desc">Upload raw network capture logs (CIC-IDS2017 format) for Python Random Forest classification.</p>
+
+          <!-- Drag and Drop Zone -->
+          <div class="dropzone" id="dropZone" onclick="document.getElementById('csvFile').click()">
+            <input id="csvFile" type="file" accept=".csv" class="hidden-input" onchange="onFileSelected(this)" />
+            <div class="dropzone-inner">
+              <i class="fa-solid fa-cloud-arrow-up drop-icon"></i>
+              <strong id="dropFileName">Click or Drag &amp; Drop CSV Traffic File</strong>
+              <span class="drop-hint">Accepts standard flow records (.csv)</span>
+            </div>
+          </div>
+
+          <div class="scan-actions">
+            <button id="scanBtn" class="btn btn-primary btn-lg" onclick="scanCsvFile()">
+              <i class="fa-solid fa-microchip"></i> Scan with Python ML
+            </button>
+          </div>
+
+          <div class="section-divider">
+            <span>OR RUN DIRECT VECTOR SIMULATION</span>
+          </div>
+
+          <!-- Direct Simulation Profile -->
+          <div class="simulation-box">
+            <label><i class="fa-solid fa-crosshairs"></i> Select Attack Vector to Test</label>
+            <div class="sim-row">
+              <select id="attackType" class="cyber-select">
+                <option value="DoS">DoS Attack (Denial of Service - Hulk / Slowloris)</option>
+                <option value="DDoS">DDoS Flood (Distributed SYN/UDP Flood)</option>
+                <option value="PortScan">PortScan (Nmap Reconnaissance)</option>
+                <option value="Brute Force">Brute Force (SSH / FTP Patator)</option>
+                <option value="SQL Injection">SQL Injection (Web / Database Exploit)</option>
+                <option value="XSS">XSS (Cross-Site Scripting Payload)</option>
+                <option value="Botnet">Botnet (C2 Beacon Traffic)</option>
+                <option value="Ransomware">Ransomware (Payload Delivery)</option>
+                <option value="UNKNOWN_ANOMALY">Zero-Day Anomaly (Unseen Outlier Flow)</option>
+              </select>
+              <button class="btn btn-amber" onclick="triggerDirectAttack()">
+                <i class="fa-solid fa-bolt"></i> Alert Attack
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Telemetry & Threat Assessment Visualizer -->
+        <div class="card telemetry-card">
+          <div class="card-title-bar">
+            <div class="card-title">
+              <i class="fa-solid fa-radar"></i> Live Threat Telemetry
+            </div>
+            <div class="telemetry-actions">
+              <button class="btn btn-outline-cyan btn-sm" onclick="copyJsonOutput()">
+                <i class="fa-solid fa-copy"></i> Copy JSON
+              </button>
+            </div>
+          </div>
+
+          <!-- Visual Assessment Strip -->
+          <div id="visualAssessment" class="visual-assessment-box">
+            <div class="assessment-status safe" id="assessBadge">
+              <i class="fa-solid fa-shield-check"></i> <span>SYSTEM SECURE — NO ANOMALY</span>
+            </div>
+
+            <div class="assessment-details">
+              <div class="detail-item">
+                <span class="lbl">DETECTED THREAT:</span>
+                <strong id="assessThreat" class="val">BENIGN</strong>
+              </div>
+              <div class="detail-item">
+                <span class="lbl">MODEL CONFIDENCE:</span>
+                <strong id="assessConf" class="val text-cyan">99.2%</strong>
+              </div>
+              <div class="detail-item">
+                <span class="lbl">ATTACKER IP:</span>
+                <strong id="assessIp" class="val text-danger">None</strong>
+              </div>
+              <div class="detail-item">
+                <span class="lbl">IPS MITIGATION:</span>
+                <strong id="assessMitigation" class="val text-success">Pass</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formatted JSON Code Terminal -->
+          <div class="terminal-container">
+            <div class="terminal-bar">
+              <span class="term-dot red"></span>
+              <span class="term-dot yellow"></span>
+              <span class="term-dot green"></span>
+              <span class="term-title">response_payload.json</span>
+            </div>
+            <pre id="jsonOutput">{
+  "status": "IDLE",
+  "message": "Awaiting network traffic flow analysis..."
+}</pre>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ADMIN SOC DASHBOARD -->
+    <main id="adminPanel" class="dashboard-container hidden">
+      <!-- Admin Header Bar -->
+      <div class="soc-header-banner">
+        <div>
+          <h2><i class="fa-solid fa-shield-virus"></i> SOC Commander Console</h2>
+          <p>Real-time enterprise threat monitoring, alert escalation inbox &amp; active firewall containment.</p>
+        </div>
+        <div class="soc-actions">
+          <button class="btn btn-primary" onclick="loadAdminAlerts(); loadBlockedIps();">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh SOC Telemetry
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin KPIs -->
+      <section class="kpi-grid admin-kpis">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>TOTAL ALERTS LOGGED</span>
+            <i class="fa-solid fa-layer-group icon-blue"></i>
+          </div>
+          <div class="kpi-value" id="adminTotalCount">0</div>
+          <div class="kpi-sub">Across all endpoints</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>UNACKNOWLEDGED THREATS</span>
+            <i class="fa-solid fa-triangle-exclamation icon-red"></i>
+          </div>
+          <div class="kpi-value text-danger" id="adminPendingCount">0</div>
+          <div class="kpi-sub">Requires operator review</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>BLOCKED ATTACKER IPS</span>
+            <i class="fa-solid fa-ban icon-orange"></i>
+          </div>
+          <div class="kpi-value text-amber" id="adminBlockedCount">0</div>
+          <div class="kpi-sub">Contained by IPS Firewall</div>
+        </div>
+      </section>
+
+      <!-- Admin Split: Alert Inbox & Blocked Blacklist -->
+      <div class="soc-split-grid">
+        <!-- Alert Inbox -->
+        <div class="card soc-inbox-card">
+          <div class="card-title-bar">
+            <div class="card-title">
+              <i class="fa-solid fa-inbox"></i> Security Incident Reports
+            </div>
+            <input type="text" id="alertSearchInput" class="table-search" placeholder="Filter alerts by attack or IP..." onkeyup="filterAlerts()" />
+          </div>
+
+          <div class="inbox-scroll-list" id="adminAlertsList">
+            <div class="empty-state">Loading incidents...</div>
+          </div>
+        </div>
+
+        <!-- Firewall Blacklist -->
+        <div class="card soc-firewall-card">
+          <div class="card-title-bar">
+            <div class="card-title">
+              <i class="fa-solid fa-fire-extinguisher"></i> Active IPS Blacklist
+            </div>
+          </div>
+          <p class="card-desc">All incoming HTTP / TCP packets from these IPs are rejected by Spring Security &amp; OS Firewall.</p>
+
+          <div class="blacklist-scroll" id="adminBlockedList">
+            <div class="empty-state">No active IP blocks.</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
